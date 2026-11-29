@@ -1,0 +1,320 @@
+{
+  "version": "visible-block-training-v1",
+  "seeds_per_family": 24,
+  "families": {
+    "walls-openings": [
+      {
+        "id": "repeated-arcade",
+        "split": "train"
+      },
+      {
+        "id": "staggered-windows",
+        "split": "train"
+      },
+      {
+        "id": "stepped-opening",
+        "split": "train"
+      },
+      {
+        "id": "screen-wall",
+        "split": "train"
+      },
+      {
+        "id": "split-doorway",
+        "split": "validation"
+      },
+      {
+        "id": "cloister-wall",
+        "split": "test"
+      }
+    ],
+    "corners-returns": [
+      {
+        "id": "stepped-return",
+        "split": "train"
+      },
+      {
+        "id": "deep-l-corner",
+        "split": "train"
+      },
+      {
+        "id": "courtyard-u",
+        "split": "train"
+      },
+      {
+        "id": "zigzag-wall",
+        "split": "train"
+      },
+      {
+        "id": "corner-pavilion",
+        "split": "validation"
+      },
+      {
+        "id": "offset-parapets",
+        "split": "test"
+      }
+    ],
+    "depth-changes": [
+      {
+        "id": "recessed-bays",
+        "split": "train"
+      },
+      {
+        "id": "projecting-oriel",
+        "split": "train"
+      },
+      {
+        "id": "tiered-terrace",
+        "split": "train"
+      },
+      {
+        "id": "offset-piers",
+        "split": "train"
+      },
+      {
+        "id": "recessed-loggia",
+        "split": "validation"
+      },
+      {
+        "id": "split-level-court",
+        "split": "test"
+      }
+    ],
+    "porches-balconies": [
+      {
+        "id": "columned-porch",
+        "split": "train"
+      },
+      {
+        "id": "stacked-balconies",
+        "split": "train"
+      },
+      {
+        "id": "side-veranda",
+        "split": "train"
+      },
+      {
+        "id": "cantilever-balcony",
+        "split": "train"
+      },
+      {
+        "id": "log-cabin-stoop",
+        "split": "validation"
+      },
+      {
+        "id": "wraparound-gallery",
+        "split": "test"
+      }
+    ],
+    "roofs-overhangs": [
+      {
+        "id": "gable-eaves",
+        "split": "train"
+      },
+      {
+        "id": "lean-to",
+        "split": "train"
+      },
+      {
+        "id": "sawtooth-roof",
+        "split": "train"
+      },
+      {
+        "id": "hip-roof",
+        "split": "train"
+      },
+      {
+        "id": "cross-gable",
+        "split": "validation"
+      },
+      {
+        "id": "butterfly-roof",
+        "split": "test"
+      }
+    ],
+    "bridges-colonnades": [
+      {
+        "id": "deck-bridge",
+        "split": "train"
+      },
+      {
+        "id": "pier-viaduct",
+        "split": "train"
+      },
+      {
+        "id": "paired-colonnades",
+        "split": "train"
+      },
+      {
+        "id": "covered-bridge",
+        "split": "train"
+      },
+      {
+        "id": "offset-span",
+        "split": "validation"
+      },
+      {
+        "id": "aqueduct",
+        "split": "test"
+      }
+    ],
+    "towers-joined-wings": [
+      {
+        "id": "offset-keep",
+        "split": "train"
+      },
+      {
+        "id": "paired-spires",
+        "split": "train"
+      },
+      {
+        "id": "tall-core-low-wings",
+        "split": "train"
+      },
+      {
+        "id": "staggered-pavilions",
+        "split": "train"
+      },
+      {
+        "id": "open-belfry",
+        "split": "validation"
+      },
+      {
+        "id": "skywalk-towers",
+        "split": "test"
+      }
+    ],
+    "multi-part": [
+      {
+        "id": "garden-pavilions",
+        "split": "train"
+      },
+      {
+        "id": "yard-and-gateway",
+        "split": "train"
+      },
+      {
+        "id": "parallel-sheds",
+        "split": "train"
+      },
+      {
+        "id": "staggered-monuments",
+        "split": "train"
+      },
+      {
+        "id": "market-court",
+        "split": "validation"
+      },
+      {
+        "id": "canal-complex",
+        "split": "test"
+      }
+    ]
+  },
+  "palettes": [
+    {
+      "id": "stone",
+      "wall": "stone",
+      "trim": "smooth_stone",
+      "accent": "andesite",
+      "wood": "oak"
+    },
+    {
+      "id": "sandstone",
+      "wall": "sandstone",
+      "trim": "cut_sandstone",
+      "accent": "birch_planks",
+      "wood": "birch"
+    },
+    {
+      "id": "masonry",
+      "wall": "bricks",
+      "trim": "stone_bricks",
+      "accent": "mossy_stone_bricks",
+      "wood": "spruce"
+    },
+    {
+      "id": "tuff",
+      "wall": "tuff",
+      "trim": "polished_tuff",
+      "accent": "tuff_bricks",
+      "wood": "dark_oak"
+    },
+    {
+      "id": "deepslate",
+      "wall": "polished_deepslate",
+      "trim": "deepslate_tiles",
+      "accent": "deepslate_bricks",
+      "wood": "spruce"
+    },
+    {
+      "id": "warm-woods",
+      "wall": "oak_planks",
+      "trim": "jungle_planks",
+      "accent": "acacia_planks",
+      "wood": "oak"
+    },
+    {
+      "id": "dark-woods",
+      "wall": "spruce_planks",
+      "trim": "dark_oak_planks",
+      "accent": "mangrove_planks",
+      "wood": "mangrove"
+    },
+    {
+      "id": "fresh-copper",
+      "wall": "waxed_copper_block",
+      "trim": "waxed_exposed_cut_copper",
+      "accent": "stone_bricks",
+      "wood": "birch"
+    },
+    {
+      "id": "aged-copper",
+      "wall": "waxed_weathered_cut_copper",
+      "trim": "waxed_oxidized_cut_copper",
+      "accent": "waxed_oxidized_copper",
+      "wood": "dark_oak"
+    },
+    {
+      "id": "terracotta",
+      "wall": "terracotta",
+      "trim": "cyan_terracotta",
+      "accent": "orange_terracotta",
+      "wood": "acacia"
+    },
+    {
+      "id": "concrete",
+      "wall": "white_concrete",
+      "trim": "blue_concrete",
+      "accent": "light_gray_concrete",
+      "wood": "birch"
+    },
+    {
+      "id": "mixed",
+      "wall": "calcite",
+      "trim": "cherry_planks",
+      "accent": "green_terracotta",
+      "wood": "cherry"
+    }
+  ],
+  "smoke": {
+    "families": [
+      "repeated-arcade",
+      "stepped-return",
+      "recessed-bays",
+      "columned-porch",
+      "gable-eaves",
+      "deck-bridge",
+      "offset-keep",
+      "garden-pavilions"
+    ],
+    "seed": 12,
+    "angles": [
+      "near-frontal"
+    ],
+    "palettes": [
+      0
+    ],
+    "lights": "both"
+  }
+}

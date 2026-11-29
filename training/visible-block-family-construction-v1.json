@@ -1,0 +1,301 @@
+{
+  "schema": "visible-block-family-construction/v1",
+  "layout_schedule": "visible-block-recipes-v1.json",
+  "exact_generator": "visible_block_recipes.py",
+  "axes": "Y is up and positive Z faces the near-frontal camera. Width, height, depth and offsets vary by seed.",
+  "variants": {
+    "seeds_00_11": "Full cube control and one changed depth band.",
+    "seeds_12_19": "Full cube control paired with a decorated sibling.",
+    "seeds_20_23": "For decorated siblings, select a visible gate, door or trapdoor state change when available."
+  },
+  "families": [
+    {
+      "archetype": "walls-openings",
+      "id": "repeated-arcade",
+      "split": "train",
+      "construction": "Cut repeating lowered-top arches in the street wall over a 2-sided deck. Retain the rear wall across the gaps."
+    },
+    {
+      "archetype": "walls-openings",
+      "id": "staggered-windows",
+      "split": "train",
+      "construction": "Cut 2x2 windows every four columns at alternating heights. Span a one-block cap across the wall."
+    },
+    {
+      "archetype": "walls-openings",
+      "id": "stepped-opening",
+      "split": "train",
+      "construction": "Carve a broad opening with three increasingly narrow levels. Add a raised central lintel extending to the rear."
+    },
+    {
+      "archetype": "walls-openings",
+      "id": "screen-wall",
+      "split": "train",
+      "construction": "Cut alternating one-block slots across the front. Retain continuous deck and rear wall, and place tall end posts at two depths."
+    },
+    {
+      "archetype": "walls-openings",
+      "id": "split-doorway",
+      "split": "validation",
+      "construction": "Cut an arch left of center and a higher rectangular opening to the right. Join the openings visually with a tall three-block middle pier."
+    },
+    {
+      "archetype": "walls-openings",
+      "id": "cloister-wall",
+      "split": "test",
+      "construction": "Cut a central arch and two flanking three-column windows. Add window sills and a roof that reaches the rear wall."
+    },
+    {
+      "archetype": "corners-returns",
+      "id": "stepped-return",
+      "split": "train",
+      "construction": "Run a one-block-thick rear wall across the build. Bring a double-width left return toward the camera and lower it every three depth cells."
+    },
+    {
+      "archetype": "corners-returns",
+      "id": "deep-l-corner",
+      "split": "train",
+      "construction": "Join a long rear wall to a taller double-width right wing. Cut an opening through the wing, then add a projecting roof strip."
+    },
+    {
+      "archetype": "corners-returns",
+      "id": "courtyard-u",
+      "split": "train",
+      "construction": "Join unequal two- and three-block-thick returns to a rear wall. Cut a low opening in the taller return and deck the inside corner."
+    },
+    {
+      "archetype": "corners-returns",
+      "id": "zigzag-wall",
+      "split": "train",
+      "construction": "Place three progressively shorter wall segments on successively forward planes. Join adjacent segments with one-column depth returns."
+    },
+    {
+      "archetype": "corners-returns",
+      "id": "corner-pavilion",
+      "split": "validation",
+      "construction": "Build a room with a roof and two outlying posts, then extend one rear wall into a lower wing."
+    },
+    {
+      "archetype": "corners-returns",
+      "id": "offset-parapets",
+      "split": "test",
+      "construction": "Lay a two-block deck. Add one long back wall, two offset perpendicular returns and a forward partial wall."
+    },
+    {
+      "archetype": "depth-changes",
+      "id": "recessed-bays",
+      "split": "train",
+      "construction": "Cut three-column openings every five columns. Move each visible center wall back, with a projecting sill and one side return."
+    },
+    {
+      "archetype": "depth-changes",
+      "id": "projecting-oriel",
+      "split": "train",
+      "construction": "Attach a seven-column open-front room to the upper part of a plain wall. Add a wider projecting roof and a compact pier below."
+    },
+    {
+      "archetype": "depth-changes",
+      "id": "tiered-terrace",
+      "split": "train",
+      "construction": "Build three two-block-high layers. Make every higher layer narrower and set its front farther back. Add a thin upper rear wall."
+    },
+    {
+      "archetype": "depth-changes",
+      "id": "offset-piers",
+      "split": "train",
+      "construction": "Raise a rear wall. Attach two-column piers every four columns, with alternating heights and three projecting depths."
+    },
+    {
+      "archetype": "depth-changes",
+      "id": "recessed-loggia",
+      "split": "validation",
+      "construction": "Place a room, projecting roof and a horizontal interior ledge. Put columns every four blocks at the opening to reveal the wall behind."
+    },
+    {
+      "archetype": "depth-changes",
+      "id": "split-level-court",
+      "split": "test",
+      "construction": "Put a left wall by a low landing and a right wall by a raised, forward-offset landing. Link the two levels with a short center structure."
+    },
+    {
+      "archetype": "porches-balconies",
+      "id": "columned-porch",
+      "split": "train",
+      "construction": "Extend a ground-level deck and canopy from a room. Place a line of posts every four columns under the canopy."
+    },
+    {
+      "archetype": "porches-balconies",
+      "id": "stacked-balconies",
+      "split": "train",
+      "construction": "Build two balcony platforms of unequal depths with end posts. Place a shallow strip cap on the rear structure."
+    },
+    {
+      "archetype": "porches-balconies",
+      "id": "side-veranda",
+      "split": "train",
+      "construction": "Add a deck to one side of a room, with two end supports in depth and an offset canopy along that side."
+    },
+    {
+      "archetype": "porches-balconies",
+      "id": "cantilever-balcony",
+      "split": "train",
+      "construction": "Place a raised nearly full-width plate with a shallow, narrow center bracket. Extend a distinct ground deck below."
+    },
+    {
+      "archetype": "porches-balconies",
+      "id": "log-cabin-stoop",
+      "split": "validation",
+      "construction": "Use horizontal logs on both side and rear walls, vertical corner logs, a stepped center stoop, and a shallow stepped gable."
+    },
+    {
+      "archetype": "porches-balconies",
+      "id": "wraparound-gallery",
+      "split": "test",
+      "construction": "Wrap a deck and two canopy strips around the left and front sides of a room. Put posts at different spacing on the two exposed sides."
+    },
+    {
+      "archetype": "roofs-overhangs",
+      "id": "gable-eaves",
+      "split": "train",
+      "construction": "Run a stepped gable across an open-front room with generous overhangs in X and Z. Retain the partly visible underside."
+    },
+    {
+      "archetype": "roofs-overhangs",
+      "id": "lean-to",
+      "split": "train",
+      "construction": "Place successive roof strips two strips per step, rising toward the rear. Stand paired outer supports under the roof edges."
+    },
+    {
+      "archetype": "roofs-overhangs",
+      "id": "sawtooth-roof",
+      "split": "train",
+      "construction": "Repeat a ramp-and-drop roof profile across the width. Close selected sections with an accent wall beneath the roof profile."
+    },
+    {
+      "archetype": "roofs-overhangs",
+      "id": "hip-roof",
+      "split": "train",
+      "construction": "Stack centered rectangular plates, inset every edge by one block for every row of height."
+    },
+    {
+      "archetype": "roofs-overhangs",
+      "id": "cross-gable",
+      "split": "validation",
+      "construction": "Add a transverse stepped gable to the main roof. Reach its projecting end with two supporting posts."
+    },
+    {
+      "archetype": "roofs-overhangs",
+      "id": "butterfly-roof",
+      "split": "test",
+      "construction": "Raise strips as their distance from the center increases so the valley sits in the middle. Insert intermittent rear infill. Add rods in held-out seeds 20 and 23."
+    },
+    {
+      "archetype": "bridges-colonnades",
+      "id": "deck-bridge",
+      "split": "train",
+      "construction": "Span a two-block-thick deck between end abutments. Add unequal downward brackets underneath, leaving a broad central opening."
+    },
+    {
+      "archetype": "bridges-colonnades",
+      "id": "pier-viaduct",
+      "split": "train",
+      "construction": "Cut four-column repeating arches all the way through a masonry span. Cap the span with a wider deck."
+    },
+    {
+      "archetype": "bridges-colonnades",
+      "id": "paired-colonnades",
+      "split": "train",
+      "construction": "Place columns every three blocks at two depths with separate crossbeams. Keep a ground platform between the arrays."
+    },
+    {
+      "archetype": "bridges-colonnades",
+      "id": "covered-bridge",
+      "split": "train",
+      "construction": "Put a raised deck on end supports. Use paired four-block-spaced supports above deck level to carry a broad canopy."
+    },
+    {
+      "archetype": "bridges-colonnades",
+      "id": "offset-span",
+      "split": "validation",
+      "construction": "Set two unequal deck halves at different heights and depths. Join them by a short central landing and use dissimilar support layouts."
+    },
+    {
+      "archetype": "bridges-colonnades",
+      "id": "aqueduct",
+      "split": "test",
+      "construction": "Cut three-column arches below a wide channel bed. Raise rear channel sides to twice the front side height."
+    },
+    {
+      "archetype": "towers-joined-wings",
+      "id": "offset-keep",
+      "split": "train",
+      "construction": "Intersect two rooms of unequal height and depth. Give the higher rear structure overhanging roof edges and spaced crenellations."
+    },
+    {
+      "archetype": "towers-joined-wings",
+      "id": "paired-spires",
+      "split": "train",
+      "construction": "Build two narrow rooms with gables and different heights. Connect them at the rear with a low link."
+    },
+    {
+      "archetype": "towers-joined-wings",
+      "id": "tall-core-low-wings",
+      "split": "train",
+      "construction": "Build a tall capped center tower. Join low rooms on both sides, at two different depths and heights."
+    },
+    {
+      "archetype": "towers-joined-wings",
+      "id": "staggered-pavilions",
+      "split": "train",
+      "construction": "Overlap two room corners at staggered depths. Cap each room separately with an overhanging plate."
+    },
+    {
+      "archetype": "towers-joined-wings",
+      "id": "open-belfry",
+      "split": "validation",
+      "construction": "Place a capped central room on a low base. Carry a higher gable on four corner columns and preserve the opening."
+    },
+    {
+      "archetype": "towers-joined-wings",
+      "id": "skywalk-towers",
+      "split": "test",
+      "construction": "Build two narrow towers at different depths and elevations. Connect them above ground with an open deck, posts and canopy."
+    },
+    {
+      "archetype": "multi-part",
+      "id": "garden-pavilions",
+      "split": "train",
+      "construction": "Separate two unequal elevated gables horizontally and in depth. Give each a platform and four corner posts."
+    },
+    {
+      "archetype": "multi-part",
+      "id": "yard-and-gateway",
+      "split": "train",
+      "construction": "Put a rear room behind a low court deck. Place a freestanding gateway nearer the camera with a separate lintel and two posts."
+    },
+    {
+      "archetype": "multi-part",
+      "id": "parallel-sheds",
+      "split": "train",
+      "construction": "Build two separate gabled sheds, one narrower than the other. Add a low marker near the front shed's side."
+    },
+    {
+      "archetype": "multi-part",
+      "id": "staggered-monuments",
+      "split": "train",
+      "construction": "Separate three columns at different depths and heights. Give each a three-by-three plinth and cap."
+    },
+    {
+      "archetype": "multi-part",
+      "id": "market-court",
+      "split": "validation",
+      "construction": "Separate three stalls with four corner posts on individual decks. Give each its own two-layer roof."
+    },
+    {
+      "archetype": "multi-part",
+      "id": "canal-complex",
+      "split": "test",
+      "construction": "Set two open rooms at different depths. Join their upper edges with a short beam and put a separate raised walkway in the foreground."
+    }
+  ]
+}
