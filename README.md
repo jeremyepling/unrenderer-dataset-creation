@@ -28,6 +28,10 @@ python -m training.visible_block_audit_stream runs/full runs/full-audit --worker
 
 Create `stop-capture` in the output root to stop at a frame boundary. The runner resumes from its frozen plan and previously verified frames. Each worker uses a private game directory. Fresh plans render morning and afternoon. The November 2026 reference dataset has a historical lighting schedule that retains some noon frames.
 
+## Review realistic build candidates
+
+For the separate 90-image build-design pilot, see [Realistic build curation](training/REALISTIC_BUILD_REVIEW.md). It captures matched full-block, structural-detail and decorative versions of 30 exterior/interior scenes for human review before a larger rebuild.
+
 ## Reproduce six saved shots
 
 Point `$reference` at the original V1 dataset folder, which contains `plan.json` and `frames/`. This replays three views at morning and afternoon using the page positions from the saved plan.

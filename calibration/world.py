@@ -36,10 +36,10 @@ def save_nbt(path,value):
     path.write_bytes(gzip.compress(b'\x0a\x00\x00'+tag(value)[1],mtime=0))
 
 
-def create_world(world, metadata, extra_rules=None, level_name='Palette Lab', *, floor='smooth_stone'):
+def create_world(world, metadata, extra_rules=None, level_name='Palette Lab', *, floor='smooth_stone', ground=GROUND):
     data_version=metadata['world_version']
     over,nether,end=['minecraft:'+s for s in ('overworld','the_nether','the_end')]
-    spawn=dict(pos=(11,[0,GROUND+1,29]),pitch=(5,0.),dimension=over,yaw=(5,180.))
+    spawn=dict(pos=(11,[0,ground+1,29]),pitch=(5,0.),dimension=over,yaw=(5,180.))
     level=dict(difficulty_settings=dict(difficulty='peaceful',hardcore=False,locked=False),
                Time=(4,6000),version_history=[data_version],GameType=1,ServerBrands=['vanilla'],
                version=19133,spawn=spawn,Version=dict(Snapshot=not metadata.get('stable',True),
@@ -48,7 +48,7 @@ def create_world(world, metadata, extra_rules=None, level_name='Palette Lab', *,
                allowCommands=True,DataPacks=dict(Enabled=['vanilla','file/'+PACK],Disabled=[]))
     save_nbt(world/'level.dat',{'Data':level})
     flat=dict(features=False,biome='minecraft:plains',structure_overrides=[],lakes=False,layers=[
-        dict(block='minecraft:bedrock',height=1),dict(block='minecraft:stone',height=127),
+        dict(block='minecraft:bedrock',height=1),dict(block='minecraft:stone',height=ground+63),
         dict(block='minecraft:'+(floor or 'air'),height=1)])
     if floor is None:
         flat.update(biome='minecraft:the_void', layers=[dict(block='minecraft:air', height=1)])
