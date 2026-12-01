@@ -70,4 +70,15 @@ python -m training.realistic_pilot_labels --source runs/v2-training-smoke `
   --out runs/v2-training-smoke-labels
 ```
 
-The smoke captures three tiers for each scene at noon and one secondary exposure, using the V1 clock values. Preserve the capture plan, fixture, inputs and actual camera/readback receipts for future shader replays. The first 12-frame smoke passed native capture verification. Its label preflight identified 15 unsupported block states across glass, grass, plants and lanterns. The label command reports these before writing any incomplete ownership or depth rasters.
+The smoke captures three tiers for each scene at noon and one secondary exposure, using the V1 clock values. Preserve the capture plan, fixture, inputs and actual camera/readback receipts for future shader replays. The first smoke identified 15 unsupported states. The replacement capture records native model offsets and face skips. The realistic label path handles binary cutout glass, rotated plant planes, coplanar grass overlays, and lantern animations with a fixed alpha mask. All 12 replacement frames labeled successfully, with identical ownership and depth maps within each lighting pair.
+
+## V2 training pilot
+
+```powershell
+python -m training.realistic_build_review capture --out runs/v2-training-pilot `
+  --training-pilot --batch-size 36
+python -m training.realistic_pilot_labels --source runs/v2-training-pilot `
+  --out runs/v2-training-data --workers 4
+```
+
+The frozen cohort uses 16 training layouts and six validation layouts with disjoint families. Each layout has three detail tiers, three views, and a noon/secondary pair. The label command writes native RGB, ownership/depth, frame receipts and the `train.json` and `validation.json` snapshots consumed by Unrenderer. Use `--completed-only` to label verified batches while capture is running. The split manifests are published to the output directory only after all 396 frames have labels. Keep the native capture root for shader replay.

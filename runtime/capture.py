@@ -157,6 +157,7 @@ def main():
             mode.add_argument("--base-texel-cutouts",action="store_true",help="Use base atlas texels with terrain filtering disabled")
             mode.add_argument("--reconcile-neighbor-shapes",action="store_true",help="Apply vanilla neighbor shape updates before readback")
             mode.add_argument("--ready-settle",action="store_true",help="Settle by verifying pose, clock and meshes before a short render delay")
+            mode.add_argument("--model-offsets",action="store_true",help="Record native positional offsets and face skips for realistic labels")
             mode.add_argument("--predict-split",choices=("train","dev","test"),
                               help="Predict geometry for this shape-fixture split as captures arrive")
             mode.add_argument("--methods",nargs="+",help="Plane prediction methods (default: all)")
@@ -235,6 +236,8 @@ def main():
             cmd.insert(1, "-Dpalette.capture.reconcileNeighborShapes=true")
         if args.ready_settle:
             cmd.insert(1, "-Dpalette.capture.readinessSettle=true")
+        if args.model_offsets:
+            cmd.insert(1, "-Dpalette.capture.modelOffsets=true")
         (game/"options.txt").write_text(f"version:{meta['world_version']}\nonboardAccessibility:false\ntutorialStep:none\n"
             f"resourcePacks:{json.dumps(packs)}\n"
             "pauseOnLostFocus:false\nrenderDistance:8\nsimulationDistance:5\nmaxFps:60\n"

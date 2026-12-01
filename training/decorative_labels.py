@@ -108,9 +108,10 @@ def face_uv(corners, low, high, direction, face):
 
 
 class VanillaModels:
-    def __init__(self, archive, *, cutouts=False):
+    def __init__(self, archive, *, cutouts=False, realistic=False):
         self.archive = archive
         self.cutouts = cutouts
+        self.realistic = realistic
         self.documents = {}
         self.inherited = {}
         self.alpha_masks = {}
@@ -148,6 +149,17 @@ class VanillaModels:
             content = self.archive.read(self.path("textures", texture, "png"))
             with Image.open(io.BytesIO(content)) as image:
                 alpha = np.asarray(image.convert("RGBA").getchannel("A"))
+            if self.realistic and alpha.shape[0] > alpha.shape[1]:
+                try:
+                    animation = json.loads(self.archive.read(self.path("textures", texture, "png.mcmeta")))["animation"]
+                except KeyError:
+                    animation = None
+                if animation is not None:
+                    height = animation.get("height", alpha.shape[1])
+                    if alpha.shape[0] % height == 0:
+                        frames = alpha.reshape(-1, height, alpha.shape[1])
+                        if np.all(frames == frames[0]):
+                            alpha = frames[0]
             if np.all(alpha == 255):
                 self.alpha_masks[texture] = None
             elif (self.cutouts and alpha.shape[0] == alpha.shape[1]
@@ -157,25 +169,49 @@ class VanillaModels:
                 raise ValueError(f"Unsupported non-opaque texture: {texture}")
         return self.alpha_masks[texture]
 
-    def quads(self, spec):
+    def quads(self, spec, *, skip_grass_overlay=False):
         textures, elements = self.model(spec["model"])
         rotation = model_rotation(spec)
         for element in elements:
-            if element.get("rotation", {}).get("angle", 0):
+            transform = element.get("rotation", {})
+            angle = transform.get("angle", 0)
+            if angle and not self.realistic:
                 raise ValueError(f"Unsupported rotated element in {spec}")
             low, high = np.array([element["from"], element["to"]], dtype=float) / 16
-            if np.any(low < 0) or np.any(high > 1) or np.any(high <= low):
+            lower, upper = (-1, 2) if self.realistic else (0, 1)
+            if (np.any(low < lower) or np.any(high > upper) or np.any(high < low)
+                    or (not self.realistic and np.any(high == low))):
                 raise ValueError(f"Unsupported model bounds in {spec}")
             for direction, face in element["faces"].items():
+                if skip_grass_overlay and face['texture'] == '#overlay':
+                    # The overlay is coplanar with an opaque face of the same owner.
+                    continue
                 alpha = self.texture_alpha(face["texture"], textures)
                 local_normal = NORMALS[direction]
                 corners = model_face(low, high, local_normal)
-                if alpha is not None and spec.get("uvlock"):
+                if np.count_nonzero((high > low) & (local_normal == 0)) < 2:
+                    continue
+                # Y-only rotations preserve the vertical UV basis of side faces.
+                side_uv_unchanged = self.realistic and not angle and not spec.get('x') and direction not in ('up', 'down')
+                if alpha is not None and spec.get("uvlock") and not side_uv_unchanged:
                     raise ValueError(f"Unsupported cutout UV lock: {spec}")
                 uv = face_uv(corners, low, high, direction, face) if alpha is not None else None
+                normal = local_normal
+                if angle:
+                    axis_index = 'xyz'.index(transform['axis'])
+                    axis = np.eye(3)[axis_index]
+                    u, v = np.roll(np.arange(3), -axis_index)[1:]
+                    cosine, sine = np.cos(np.deg2rad(angle)), np.sin(np.deg2rad(angle))
+                    element_rotation = np.eye(3)
+                    element_rotation[u, u] = element_rotation[v, v] = cosine
+                    element_rotation[u, v], element_rotation[v, u] = -sine, sine
+                    pivot = np.asarray(transform['origin']) / 16
+                    scale = axis + (1 - axis) / cosine if transform.get('rescale') else 1
+                    corners = ((corners - pivot) @ element_rotation.T) * scale + pivot
+                    normal = element_rotation @ normal
                 corners = (corners - 0.5) @ rotation.T + 0.5
-                normal = rotation @ local_normal
-                axis = np.flatnonzero(normal)[0]
+                normal = rotation @ normal
+                axis = np.argmax(np.abs(normal))
                 direction = DIRECTIONS[axis][int(normal[axis] > 0)]
                 cull = tuple(rotation @ NORMALS[face["cullface"]]) if "cullface" in face else None
                 yield Quad(corners, normal, direction, cull, alpha, uv)
@@ -203,7 +239,8 @@ class VanillaModels:
         quads = []
         for spec in specs:
             # Weighted material variants are safe when all their geometry is identical.
-            variants = [tuple(self.quads(item)) for item in (spec if isinstance(spec, list) else [spec])]
+            variants = [tuple(self.quads(item, skip_grass_overlay=self.realistic and block == 'minecraft:grass_block'))
+                        for item in (spec if isinstance(spec, list) else [spec])]
             first = variants[0]
             if len(variants) > 1 and any(quad_signature(other) != quad_signature(first)
                                          for other in variants[1:]):
@@ -215,21 +252,26 @@ class VanillaModels:
             kind = "full_cube"
         else:
             kind = next((suffix for suffix in MODEL_KINDS if block.endswith((":" + suffix, "_" + suffix))), None)
+            if self.realistic and quads and not kind:
+                kind = 'model'
             if not kind or not quads:
                 raise ValueError(f"Unsupported partial model: {row['state']}")
         self.geometry[key] = Geometry(kind, tuple(quads))
         return self.geometry[key]
 
 
-def externally_facing(geometry, eye):
+def externally_facing(geometry, eye, states=None):
     for point, model in sorted(geometry.items()):
         for quad in model.quads:
             normal = quad.normal
-            corners = quad.corners + point
+            row = states[point] if states is not None else {}
+            corners = quad.corners + point + np.asarray(row.get('model_offset', (0, 0, 0)))
             # A camera numerically on the face plane projects the quad to a line.
             if (eye - corners[0]) @ normal <= 1e-9:
                 continue
             if quad.cull is not None:
+                if quad.direction in row.get('skipped_faces', ()):
+                    continue
                 neighbor = tuple(np.asarray(point) + quad.cull)
                 if neighbor[1] <= GROUND or (
                     neighbor in geometry and geometry[neighbor].kind == "full_cube"
@@ -303,7 +345,7 @@ def corner_visibility(probes, scene, width, height):
     return visible.reshape(-1, 4)
 
 
-def visible_labels(pose, states, origin, *, jar=None, cutouts=False):
+def visible_labels(pose, states, origin, *, jar=None, cutouts=False, realistic=False):
     origin = tuple(map(int, origin))
     eye, projection, camera = _camera(pose)
     width, height = pose["image_size"]
@@ -312,7 +354,7 @@ def visible_labels(pose, states, origin, *, jar=None, cutouts=False):
     with ZipFile(jar or discover("26.3")) as archive:
         if json.loads(archive.read("version.json"))["id"] != "26.3":
             raise ValueError("Decorative model assets require the Java 26.3 client JAR")
-        models = VanillaModels(archive, cutouts=cutouts)
+        models = VanillaModels(archive, cutouts=cutouts, realistic=realistic)
         geometry = {point: models.resolve(row) for point, row in states.items()
                     if row["block_id"].removeprefix("minecraft:") != "air"}
 
@@ -321,7 +363,7 @@ def visible_labels(pose, states, origin, *, jar=None, cutouts=False):
     full_ids = np.zeros_like(face_ids)
     full_depth = np.zeros_like(inverse_depth)
     scene, candidates = [], []
-    for point, quad, corners in externally_facing(geometry, eye):
+    for point, quad, corners in externally_facing(geometry, eye, states if realistic else None):
         screen = (corners - eye) @ projection[:, :3].T + projection[:, 3]
         raster = rasterize(screen, width, height)
         if raster is None:
@@ -413,10 +455,10 @@ def visible_labels(pose, states, origin, *, jar=None, cutouts=False):
     return metadata, remap[face_ids], depth
 
 
-def write_labels(pose, states, origin, output_dir, *, jar=None, cutouts=False):
+def write_labels(pose, states, origin, output_dir, *, jar=None, cutouts=False, realistic=False):
     folder = Path(output_dir)
     folder.mkdir(parents=True, exist_ok=True)
-    metadata, face_ids, depth = visible_labels(pose, states, origin, jar=jar, cutouts=cutouts)
+    metadata, face_ids, depth = visible_labels(pose, states, origin, jar=jar, cutouts=cutouts, realistic=realistic)
     (folder / "labels.json").write_text(json.dumps(metadata, separators=(",", ":"), allow_nan=False)
                                         + "\n", encoding="utf-8")
     np.savez_compressed(folder / "labels.npz", face_id=face_ids, depth_z=depth)

@@ -2,11 +2,26 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
+import numpy as np
+
 from calibration.world import create_world
+from training.decorative_labels import Geometry, Quad, externally_facing
 from training.realistic_build_review import pose_from_camera, verify_native
 
 
 class ReviewCaptureTests(unittest.TestCase):
+    def test_visible_quad_obeys_native_model_offset_and_face_skip(self):
+        point = (0, 67, 0)
+        corners = np.array(((0, 0, 1), (1, 0, 1), (1, 1, 1), (0, 1, 1)))
+        quad = Quad(corners, np.array([0, 0, 1]), 'south', (0, 0, 1))
+        geometry = {point: Geometry('model', (quad,))}
+        rows = {point: {'model_offset': (0.25, 0, 0), 'skipped_faces': []}}
+        eye = np.array([0, 68, 3])
+        _, _, shifted = next(externally_facing(geometry, eye, rows))
+        np.testing.assert_array_equal(shifted, corners + point + (0.25, 0, 0))
+        rows[point]['skipped_faces'].append('south')
+        self.assertEqual(list(externally_facing(geometry, eye, rows)), [])
+
     def test_flat_world_surface_and_spawn_follow_requested_ground(self):
         meta = dict(world_version=1, id='fixture', stable=True)
         for options, ground in (({}, 64), ({'ground': 66}, 66)):

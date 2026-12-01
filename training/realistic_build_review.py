@@ -23,6 +23,7 @@ from calibration.world import PACK, create_world
 from engine.atlas import digest, discover
 from training.decorative_labels import properties_for
 from training.front_structures import member
+from training.front_layouts import camera as fit_exterior_camera
 from training.visible_block_capture import writer_lock
 from training.visible_block_recipes import CLOCK as REFERENCE_CLOCK
 
@@ -31,6 +32,16 @@ DATASET = 'realistic-build-review-v1'
 TIERS = ('Full blocks', 'Structural details', 'Decorative details')
 RESOLUTION = (1440, 900)
 CLOCK = {'morning': 400, 'afternoon': 11400}
+PILOT_VALIDATION = {
+    'quartz-modern-villa', 'brick-freight-warehouse', 'sandstone-courtyard-home', 'spruce-stables',
+    'spruce-library', 'quartz-modern-loft',
+}
+PILOT_TRAIN = {
+    'oak-field-cottage', 'pine-forest-cabin', 'medieval-market-shop', 'deepslate-blacksmith',
+    'oak-grain-barn', 'timber-glass-greenhouse-v2', 'stone-watermill', 'brick-row-houses',
+    'ridge-watchtower', 'mangrove-raised-house', 'farmhouse-kitchen', 'brick-hearth-living-room',
+    'inn-dining-hall', 'deep-enchanting-room', 'oak-cool-pantry', 'cherry-tea-room',
+}
 
 
 def write(path, value):
@@ -52,7 +63,24 @@ def pose_from_camera(camera, offset):
     return dict(x=x, feetY=feet_y, z=z, target=target)
 
 
-def new_plan(scenes, jar, lighting, dataset_id=DATASET, title='Realistic Minecraft build review'):
+def pilot_cameras(scene):
+    base = scene.camera(0)
+    cameras = {'review': base}
+    if scene.kind == 'interior':
+        # Use the same known-clear eye inside the room and pan to each side.
+        cameras.update({f'pan-{side}': dict(base, yaw=base['yaw'] + delta)
+                        for side, delta in (('left', -12), ('right', 12))})
+    else:
+        occupied = {p for tier in range(3) for p in scene.scene(tier) if p[1] > 0}
+        opposite = 38 if base['yaw'] > 0 else -38
+        for side, azimuth in (('front', 0), ('opposite', opposite)):
+            pose = fit_exterior_camera(occupied, 180 + azimuth, 20, frame_fraction=.80)
+            cameras[f'angle-{side}'] = dict(x=pose['x'], feetY=pose['feetY'], z=pose['z'],
+                                          yaw=-azimuth, pitch=20, fov=55)
+    return cameras
+
+
+def new_plan(scenes, jar, lighting, dataset_id=DATASET, title='Realistic Minecraft build review', *, pilot=False):
     rows = []
     for index, scene in enumerate(scenes):
         secondary = 'morning' if index % 2 == 0 else 'afternoon'
@@ -62,14 +90,21 @@ def new_plan(scenes, jar, lighting, dataset_id=DATASET, title='Realistic Minecra
             lights = ('noon', secondary)
         else:
             lights = (secondary,)
+        cameras = pilot_cameras(scene) if pilot else {None: None}
         for tier in range(3):
-            for light in lights:
-                rows.append(dict(id=f'{scene.id}-t{tier}-{light}', scene_id=scene.id,
-                                 title=scene.title, kind=scene.kind, family=scene.family,
-                                 palette=list(scene.palette), tier=tier, tier_label=TIERS[tier],
-                                 lighting=light, clock_ticks=REFERENCE_CLOCK[light]))
+            for name, camera in cameras.items():
+                for light in lights:
+                    variant = f'-{name}' if pilot else ''
+                    row = dict(id=f'{scene.id}-t{tier}{variant}-{light}', scene_id=scene.id,
+                               title=scene.title, kind=scene.kind, family=scene.family,
+                               palette=list(scene.palette), tier=tier, tier_label=TIERS[tier],
+                               lighting=light, clock_ticks=REFERENCE_CLOCK[light])
+                    if pilot:
+                        row.update(camera=camera, angle=name,
+                                   split='train' if scene.id in PILOT_TRAIN else 'validation')
+                    rows.append(row)
     return dict(dataset_id=dataset_id, title=title, version='26.3',
-                purpose='Human recipe curation; not admitted training data', resolution=RESOLUTION,
+                purpose='V2 training pilot' if pilot else 'Human recipe curation; not admitted training data', resolution=RESOLUTION,
                 created_at=datetime.now(timezone.utc).isoformat(), client_sha256=digest(jar),
                 recipe_sha256=digest(REPO / 'training/realistic_build_recipes.py'),
                 capture_sha256=digest(Path(__file__)),
@@ -106,7 +141,7 @@ def stage(attempt, rows, scenes, meta, dataset_id=DATASET):
                 member(pack, f'data/palette_lab/function/page_{page}.mcfunction', '\n'.join(commands) + '\n')
                 expected[page] = entries
                 staged_pages.add(page)
-            views.append(dict(row, **pose_from_camera(scene.camera(row['tier']), offset), page=page,
+            views.append(dict(row, **pose_from_camera(row.get('camera') or scene.camera(row['tier']), offset), page=page,
                               cloudless=True, capture_lighting_mode='resync'))
     write(attempt / 'views.json', views)
     write(attempt / 'layout.json', dict(version='26.3', client_sha256=meta['client_sha256'], blocks=all_blocks))
@@ -172,7 +207,7 @@ def capture(root, plan, scenes, jar, args):
         attempt.mkdir(parents=True)
         views, expected = stage(attempt, rows, scenes, meta, plan['dataset_id'])
         command = [sys.executable, '-m', 'runtime.capture', 'capture', '--version', '26.3', '--run', str(attempt),
-                   '--jar', str(jar), '--base-texel-cutouts', '--reconcile-neighbor-shapes', '--ready-settle',
+                   '--jar', str(jar), '--base-texel-cutouts', '--reconcile-neighbor-shapes', '--ready-settle', '--model-offsets',
                    '--resolution', *map(str, RESOLUTION)]
         print(f'Capturing batch {start // args.batch_size + 1}: {len(rows)} candidates', flush=True)
         with (attempt / 'runtime.log').open('w', encoding='utf-8') as log:
@@ -246,12 +281,19 @@ def main():
     parser.add_argument('--jar', type=Path)
     parser.add_argument('--dataset-id', help='Distinct feedback namespace for a new review round')
     parser.add_argument('--title', help='Display title for a new review round')
+    parser.add_argument('--training-pilot', action='store_true', help='Freeze the 22-layout V2 training and validation cohort')
     args = parser.parse_args()
     from training.realistic_build_recipes import iter_scenes
     scenes = {s.id: s for s in iter_scenes()}
     if set(args.scene) - scenes.keys():
         parser.error('Unknown scene ID')
     selected = [s for s in scenes.values() if not args.scene or s.id in args.scene]
+    if args.training_pilot:
+        if args.scene:
+            parser.error('The training pilot uses its fixed train and validation families')
+        selected = [s for s in selected if s.id in PILOT_TRAIN | PILOT_VALIDATION]
+        if len(selected) != 22 or len({s.family for s in selected}) != 22:
+            raise ValueError('Training pilot scene inventory changed')
     root = args.out.resolve()
     root.mkdir(parents=True, exist_ok=True)
     jar = (args.jar or discover('26.3')).resolve()
@@ -270,8 +312,10 @@ def main():
         else:
             if args.action not in ('plan', 'capture'):
                 parser.error('No frozen capture plan exists')
-            plan = new_plan(selected, jar, args.lighting, args.dataset_id or DATASET,
-                            args.title or 'Realistic Minecraft build review')
+            plan = new_plan(selected, jar, 'noon-paired' if args.training_pilot else args.lighting,
+                            args.dataset_id or ('realistic-training-pilot-v2' if args.training_pilot else DATASET),
+                            args.title or ('Realistic V2 training pilot' if args.training_pilot else 'Realistic Minecraft build review'),
+                            pilot=args.training_pilot)
             write(path, plan)
             shutil.copy2(REPO / 'training/realistic_build_recipes.py', root / 'recipe.py')
         if args.action == 'capture':

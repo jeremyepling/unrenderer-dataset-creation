@@ -22,6 +22,7 @@ import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.util.LinkedHashMap;
 import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -293,6 +294,16 @@ public final class PaletteCapture {
                             if (verified != state)
                                 throw new IllegalStateException("Native fixture shape no longer reconciles at " + pos);
                             if (state != authored) readback.put("authored_state", authored.toString());
+                        }
+                        if (Boolean.getBoolean("palette.capture.modelOffsets")) {
+                            var offset = state.getOffset(pos);
+                            readback.put("model_offset", List.of(offset.x, offset.y, offset.z));
+                            var skipped = new ArrayList<String>();
+                            for (var direction : Direction.values()) {
+                                if (state.skipRendering(level.getBlockState(pos.relative(direction)), direction))
+                                    skipped.add(direction.getName());
+                            }
+                            readback.put("skipped_faces", skipped);
                         }
                         actual.add(readback);
                     }
