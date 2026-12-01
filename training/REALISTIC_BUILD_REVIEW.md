@@ -57,3 +57,17 @@ python -m training.realistic_build_review export --out runs/greenhouse-review-v2
 The new page can share a deployment with the original `/dataset-review/` bundle. Preserve the original image IDs, hashes and dataset ID, and use `/greenhouse-review/` for the focused follow-up. Keep imported human decisions privately alongside the original capture artifacts.
 
 See the [six-frame greenhouse receipt](../evidence/realistic-greenhouse-review-v2.md) for validation and publication.
+
+## V2 training smoke
+
+Use the native capture launcher for RGB. The label command works offline and checks all distinct block states before rasterizing. It writes one summary and a machine-readable report for unsupported models. Re-run with the same output to reuse completed label receipts.
+
+```powershell
+python -m training.realistic_build_review capture --out runs/v2-training-smoke `
+  --scene timber-glass-greenhouse-v2 --scene farmhouse-kitchen `
+  --lighting noon-paired --batch-size 12 --dataset-id v2-training-smoke
+python -m training.realistic_pilot_labels --source runs/v2-training-smoke `
+  --out runs/v2-training-smoke-labels
+```
+
+The smoke captures three tiers for each scene at noon and one secondary exposure, using the V1 clock values. Preserve the capture plan, fixture, inputs and actual camera/readback receipts for future shader replays. The first 12-frame smoke passed native capture verification. Its label preflight identified 15 unsupported block states across glass, grass, plants and lanterns. The label command reports these before writing any incomplete ownership or depth rasters.

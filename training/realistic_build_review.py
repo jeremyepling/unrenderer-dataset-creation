@@ -24,6 +24,7 @@ from engine.atlas import digest, discover
 from training.decorative_labels import properties_for
 from training.front_structures import member
 from training.visible_block_capture import writer_lock
+from training.visible_block_recipes import CLOCK as REFERENCE_CLOCK
 
 REPO = Path(__file__).resolve().parents[1]
 DATASET = 'realistic-build-review-v1'
@@ -54,13 +55,19 @@ def pose_from_camera(camera, offset):
 def new_plan(scenes, jar, lighting, dataset_id=DATASET, title='Realistic Minecraft build review'):
     rows = []
     for index, scene in enumerate(scenes):
-        lights = tuple(CLOCK) if lighting == 'both' else (('morning' if index % 2 == 0 else 'afternoon'),)
+        secondary = 'morning' if index % 2 == 0 else 'afternoon'
+        if lighting == 'both':
+            lights = tuple(CLOCK)
+        elif lighting == 'noon-paired':
+            lights = ('noon', secondary)
+        else:
+            lights = (secondary,)
         for tier in range(3):
             for light in lights:
                 rows.append(dict(id=f'{scene.id}-t{tier}-{light}', scene_id=scene.id,
                                  title=scene.title, kind=scene.kind, family=scene.family,
                                  palette=list(scene.palette), tier=tier, tier_label=TIERS[tier],
-                                 lighting=light, clock_ticks=CLOCK[light]))
+                                 lighting=light, clock_ticks=REFERENCE_CLOCK[light]))
     return dict(dataset_id=dataset_id, title=title, version='26.3',
                 purpose='Human recipe curation; not admitted training data', resolution=RESOLUTION,
                 created_at=datetime.now(timezone.utc).isoformat(), client_sha256=digest(jar),
@@ -233,7 +240,7 @@ def main():
     parser.add_argument('action', choices=('plan', 'capture', 'export', 'verify'))
     parser.add_argument('--out', type=Path, required=True)
     parser.add_argument('--scene', action='append', default=[])
-    parser.add_argument('--lighting', choices=('balanced', 'both'), default='balanced')
+    parser.add_argument('--lighting', choices=('balanced', 'both', 'noon-paired'), default='balanced')
     parser.add_argument('--batch-size', type=int, default=15)
     parser.add_argument('--destination', type=Path)
     parser.add_argument('--jar', type=Path)
