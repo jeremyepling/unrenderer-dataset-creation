@@ -51,7 +51,7 @@ def pose_from_camera(camera, offset):
     return dict(x=x, feetY=feet_y, z=z, target=target)
 
 
-def new_plan(scenes, jar, lighting):
+def new_plan(scenes, jar, lighting, dataset_id=DATASET, title='Realistic Minecraft build review'):
     rows = []
     for index, scene in enumerate(scenes):
         lights = tuple(CLOCK) if lighting == 'both' else (('morning' if index % 2 == 0 else 'afternoon'),)
@@ -61,7 +61,7 @@ def new_plan(scenes, jar, lighting):
                                  title=scene.title, kind=scene.kind, family=scene.family,
                                  palette=list(scene.palette), tier=tier, tier_label=TIERS[tier],
                                  lighting=light, clock_ticks=CLOCK[light]))
-    return dict(dataset_id=DATASET, title='Realistic Minecraft build review', version='26.3',
+    return dict(dataset_id=dataset_id, title=title, version='26.3',
                 purpose='Human recipe curation; not admitted training data', resolution=RESOLUTION,
                 created_at=datetime.now(timezone.utc).isoformat(), client_sha256=digest(jar),
                 recipe_sha256=digest(REPO / 'training/realistic_build_recipes.py'),
@@ -69,16 +69,16 @@ def new_plan(scenes, jar, lighting):
                 world_generator_sha256=digest(REPO / 'calibration/world.py'), images=rows)
 
 
-def stage(attempt, rows, scenes, meta):
+def stage(attempt, rows, scenes, meta, dataset_id=DATASET):
     world = attempt / 'fixture/saves/Palette Lab'
-    create_world(world, meta, {'minecraft:random_tick_speed': 0}, DATASET, floor='grass_block', ground=66)
+    create_world(world, meta, {'minecraft:random_tick_speed': 0}, dataset_id, floor='grass_block', ground=66)
     (world / 'datapacks').mkdir()
     all_blocks, views, expected = [], [], {}
     # Stable page coordinates depend on the complete scene inventory, not batch selection.
     scene_numbers = {key: index for index, key in enumerate(scenes)}
     with ZipFile(world / 'datapacks' / PACK, 'w') as pack:
         fmt = [meta['pack_version'][f'data_{part}'] for part in ('major', 'minor')]
-        member(pack, 'pack.mcmeta', json.dumps(dict(pack=dict(description=DATASET, min_format=fmt, max_format=fmt))))
+        member(pack, 'pack.mcmeta', json.dumps(dict(pack=dict(description=dataset_id, min_format=fmt, max_format=fmt))))
         staged_pages = set()
         for row in rows:
             scene = scenes[row['scene_id']]
@@ -163,7 +163,7 @@ def capture(root, plan, scenes, jar, args):
         attempt = next(root / 'batches' / f'{start:03d}-attempt-{n:03d}' for n in count(1)
                        if not (root / 'batches' / f'{start:03d}-attempt-{n:03d}').exists())
         attempt.mkdir(parents=True)
-        views, expected = stage(attempt, rows, scenes, meta)
+        views, expected = stage(attempt, rows, scenes, meta, plan['dataset_id'])
         command = [sys.executable, '-m', 'runtime.capture', 'capture', '--version', '26.3', '--run', str(attempt),
                    '--jar', str(jar), '--base-texel-cutouts', '--reconcile-neighbor-shapes', '--ready-settle',
                    '--resolution', *map(str, RESOLUTION)]
@@ -223,7 +223,7 @@ def export(root, plan, destination):
                 sheet.paste(im, (x, y))
                 draw.text((x + 5, y + 224), row['title'], fill='white')
         sheet.save(root / f'contact-tier-{tier}.jpg', quality=90)
-    write(root / 'review-summary.json', dict(dataset_id=DATASET, images=len(images),
+    write(root / 'review-summary.json', dict(dataset_id=plan['dataset_id'], images=len(images),
           tiers=dict(Counter(r['tier_label'] for r in images)), kinds=dict(Counter(r['kind'] for r in images)),
           native_receipts_verified=True, training_labels_generated=False, manifest_sha256=digest(destination / 'manifest.json')))
 
@@ -237,6 +237,8 @@ def main():
     parser.add_argument('--batch-size', type=int, default=15)
     parser.add_argument('--destination', type=Path)
     parser.add_argument('--jar', type=Path)
+    parser.add_argument('--dataset-id', help='Distinct feedback namespace for a new review round')
+    parser.add_argument('--title', help='Display title for a new review round')
     args = parser.parse_args()
     from training.realistic_build_recipes import iter_scenes
     scenes = {s.id: s for s in iter_scenes()}
@@ -250,6 +252,9 @@ def main():
         path = root / 'plan.json'
         if path.exists():
             plan = read(path)
+            if ((args.dataset_id and args.dataset_id != plan['dataset_id'])
+                    or (args.title and args.title != plan['title'])):
+                parser.error('Review identity differs from the saved plan; use a fresh output root')
             if (plan['recipe_sha256'] != digest(REPO / 'training/realistic_build_recipes.py')
                     or plan['client_sha256'] != digest(jar)
                     or plan.get('capture_sha256') != digest(Path(__file__))
@@ -258,7 +263,8 @@ def main():
         else:
             if args.action not in ('plan', 'capture'):
                 parser.error('No frozen capture plan exists')
-            plan = new_plan(selected, jar, args.lighting)
+            plan = new_plan(selected, jar, args.lighting, args.dataset_id or DATASET,
+                            args.title or 'Realistic Minecraft build review')
             write(path, plan)
             shutil.copy2(REPO / 'training/realistic_build_recipes.py', root / 'recipe.py')
         if args.action == 'capture':

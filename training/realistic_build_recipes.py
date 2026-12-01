@@ -73,6 +73,8 @@ JAPANESE = Materials("stone_bricks", ("andesite", "cracked_stone_bricks"), "whit
 COPPER = Materials("stone_bricks", ("tuff_bricks", "polished_andesite"), "glass",
                    "waxed_weathered_copper", "spruce_planks", "glass", "waxed_weathered_cut_copper",
                    "spruce", "grass_block")
+GREENHOUSE = Materials("stone_bricks", ("andesite", "mossy_stone_bricks"), "glass",
+                       "stripped_oak_log[axis=y]", "oak_planks", "glass", "oak", "oak", "grass_block")
 MUD = Materials("mud_bricks", ("packed_mud", "brown_terracotta"), "yellow_terracotta",
                 "mangrove_log[axis=y]", "mangrove_planks", "mangrove_planks", "mangrove", "mangrove", "grass_block")
 CHERRY = Materials("tuff_bricks", ("polished_tuff", "andesite"), "stripped_cherry_wood",
@@ -418,21 +420,72 @@ def _warehouse(b: Build, p: Materials, tier: int) -> None:
 
 
 def _greenhouse(b: Build, p: Materials, tier: int) -> None:
-    _hall(b, 0, 13, 0, 10, 0, 5, p, tier, "gable", footing=1, posts=(3, 9), door=6)
-    _hall(b, 4, 9, -3, 0, 0, 4, p, tier, "flat", footing=1, door=6)
-    for x in (0, 4, 9, 13):
-        b.place(x, 5, 0, "waxed_oxidized_copper")
-    for x in (2, 11):
-        b.box((x, 1, 2), (x + 1, 1, 8), "moss_block")
-        if tier:
-            b.box((x - 1, 1, 2), (x - 1, 1, 8), _slab("spruce"))
-        if tier == 2:
-            b.place(x, 2, 4, "flowering_azalea_leaves[persistent=true]")
-            b.place(x, 2, 3, "azalea")
-            b.place(x, 2, 5, "azure_bluet")
-            b.place(x, 2, 7, "pink_tulip")
+    rafters = (0, 5, 10, 14)
+    across = "stripped_oak_log[axis=x]"
+    along = "stripped_oak_log[axis=z]"
+    b.box((0, 0, 0), (10, 0, 14), "polished_andesite")
+    b.box((4, 0, -2), (6, 0, 14), "smooth_stone")
+    for x in (0, 10):
+        b.box((x, 2, 1), (x, 4, 13), p.wall)
+        for z in range(15):
+            _stone(b, x, 1, z, p, z, 14)
+        for z in rafters:
+            b.box((x, 2, z), (x, 4, z), p.beam)
+    for z in (0, 14):
+        b.box((1, 2, z), (9, 4, z), p.wall)
+        for x in range(1, 10):
+            _stone(b, x, 1, z, p, x, 10)
+    for x in (4, 6):
+        b.box((x, 1, 0), (x, 3, 0), p.beam)
+    b.box((4, 4, 0), (6, 4, 0), across)
+    b.clear((5, 1, 0), (5, 2, 0))
+
+    # Glazing rises twice toward the ridge. The lower blocks at each change of
+    # height close the riser, and the end gables are glazed beneath the rafters.
+    for x in range(-1, 12):
+        roof_y = 5 + (min(x + 1, 11 - x) + 1) // 3
+        for z in range(15):
+            if x in (-1, 11):
+                b.place(x, roof_y, z, _slab(p.roof_trim) if tier else p.wood)
+                continue
+            timber = along if x in (0, 5, 10) else across if z in rafters else None
+            b.place(x, roof_y, z, timber or p.roof)
+            if z in (0, 14):
+                b.box((x, 5, z), (x, roof_y - 1, z), p.wall)
+            if x in (1, 4, 6, 9):
+                b.place(x, roof_y - 1, z, timber or p.roof)
+    for z in (5, 10):
+        b.box((1, 4, z), (9, 4, z), across)
+
+    for x in (1, 7):
+        edging = _slab(p.joinery, "top") if tier else p.wood
+        b.box((x, 1, 3), (x + 2, 1, 12), edging)
+        b.box((x + 1, 1, 4), (x + 1, 1, 11), "moss_block")
+    b.place(4, 1, 13, "barrel[facing=up,open=false]")
+    b.place(5, 1, 13, "crafting_table")
+    b.place(6, 1, 13, "barrel[facing=up,open=false]")
+    b.place(11, 1, 2, "barrel[facing=up,open=false]")
+
     if tier:
-        b.place(11, 4, 3, _trapdoor("iron", "north"))
+        _door(b, 5, 1, 0, p.joinery)
+        b.box((4, 4, -1), (6, 4, -1), _slab(p.joinery))
+        for x in (1, 3):
+            b.place(x, 1, -2, "stone_bricks")
+        b.box((1, 2, -2), (3, 2, -2), _slab(p.joinery))
+        b.place(11, 2, 2, _trapdoor(p.joinery, "east"))
+    if tier == 2:
+        for x, flowers in ((2, ("dandelion", "pink_tulip", "poppy")),
+                           (8, ("allium", "azure_bluet", "pink_tulip"))):
+            for z, plant in zip((4, 6, 8), flowers):
+                b.place(x, 2, z, plant)
+            b.place(x, 2, 10, "azalea")
+            b.place(x, 2, 11, "flowering_azalea_leaves[persistent=true]")
+        for x in (4, 6):
+            b.place(x, 3, -1, "lantern[hanging=true,waterlogged=false]")
+        b.place(4, 2, 13, "potted_fern")
+        b.place(6, 2, 13, "potted_azure_bluet")
+        for x, z in ((-2, 2), (-1, -2), (8, -2), (11, -1), (12, 5)):
+            b.place(x, 1, z, "short_grass")
 
 
 def _bridge(b: Build, p: Materials, tier: int) -> None:
@@ -593,12 +646,13 @@ def _stables(b: Build, p: Materials, tier: int) -> None:
 
 def _exterior(scene_id: str, title: str, family: str, p: Materials, w: int, d: int, door: int,
               decorate: Callable[[Build, Materials, int], None], *, elevation: float = 5.5,
-              distance: float = 17, side: float = 0.41, target_y: float = 4.4) -> Scene:
+              distance: float = 17, side: float = 0.41, target_y: float = 4.4, yard_details: bool = True) -> Scene:
     def make(tier: int) -> State:
         build = Build()
         _terrain(build, w, d, p, door)
         decorate(build, p, tier)
-        _outside_details(build, p, w, d, door, tier)
+        if yard_details:
+            _outside_details(build, p, w, d, door, tier)
         return build
 
     # Keep all three variants in the same frustum. The scenic ground is allowed
@@ -620,7 +674,8 @@ EXTERIORS = (
     _exterior("tile-gate-residence", "Tiled residence and entrance gate", "tiered-roof", JAPANESE, 14, 12, 7, _japanese, distance=22, side=-0.37, target_y=6),
     _exterior("oak-grain-barn", "Grain barn and hay yard", "gambrel-barn", OAK, 16, 13, 7, _barn, distance=21),
     _exterior("brick-freight-warehouse", "Brick freight warehouse", "loading-bay", BRICK, 16, 11, 7, _warehouse, distance=20),
-    _exterior("copper-orchard-glasshouse", "Copper and glass orchard house", "glasshouse", COPPER, 13, 10, 6, _greenhouse, distance=19, side=-0.32),
+    _exterior("timber-glass-greenhouse-v2", "Timber and glass greenhouse", "glasshouse", GREENHOUSE, 10, 14, 5,
+              _greenhouse, elevation=6.8, distance=16, side=.73, target_y=3.1, yard_details=False),
     _exterior("covered-stone-bridge", "Roofed bridge over a blue-stone channel", "covered-bridge", FOREST, 16, 14, 8, _bridge, distance=19, side=0.51),
     _exterior("stone-watermill", "Stone watermill with timber wheel", "watermill", FOREST, 14, 13, 5, _mill, distance=21, side=0.65, target_y=5.5),
     _exterior("sandstone-courtyard-home", "Sandstone home and shaded courtyard", "sandstone-courtyard", LIME, 14, 11, 4, _sandstone, distance=19),

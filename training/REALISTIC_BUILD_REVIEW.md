@@ -41,3 +41,19 @@ The companion `minecraft-reconstruction-review` repository owns `dataset-review/
 The full rebuild is intentionally deferred until the user reviews this pilot.
 
 See the [90-image pilot receipt](../evidence/realistic-build-review-v1.md) for captured inputs and validation.
+
+## Focused greenhouse follow-up
+
+The replacement `timber-glass-greenhouse-v2` uses a low glass roof, timber framing and a masonry base. Capture the three tiers at both lighting times as a separate review identity:
+
+```powershell
+python -m training.realistic_build_review capture --out runs/greenhouse-review-v2 `
+  --scene timber-glass-greenhouse-v2 --lighting both `
+  --dataset-id realistic-greenhouse-review-v2 --title "Glass greenhouse review"
+python -m training.realistic_build_review export --out runs/greenhouse-review-v2 `
+  --destination runs/site/greenhouse-review
+```
+
+The new page can share a deployment with the original `/dataset-review/` bundle. Preserve the original image IDs, hashes and dataset ID, and use `/greenhouse-review/` for the focused follow-up. Keep imported human decisions privately alongside the original capture artifacts.
+
+See the [six-frame greenhouse receipt](../evidence/realistic-greenhouse-review-v2.md) for validation and publication.
