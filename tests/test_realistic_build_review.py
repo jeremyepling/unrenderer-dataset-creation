@@ -5,11 +5,19 @@ from unittest.mock import patch
 import numpy as np
 
 from calibration.world import create_world
-from training.decorative_labels import Geometry, Quad, externally_facing
+from training.decorative_labels import NEAR_PLANE, Geometry, Quad, clip_near_plane, externally_facing
 from training.realistic_build_review import pose_from_camera, verify_native
 
 
 class ReviewCaptureTests(unittest.TestCase):
+    def test_near_plane_keeps_a_face_that_crosses_the_camera(self):
+        projected = np.array([[-1., -1., -.1], [1., -1., .1],
+                              [1., 1., .3], [-1., 1., .1]])
+        polygon = clip_near_plane(projected)
+        self.assertEqual(polygon.shape, (5, 3))
+        np.testing.assert_allclose(polygon[[0, 1], 2], NEAR_PLANE)
+        np.testing.assert_array_equal(polygon[2:], projected[1:])
+
     def test_visible_quad_obeys_native_model_offset_and_face_skip(self):
         point = (0, 67, 0)
         corners = np.array(((0, 0, 1), (1, 0, 1), (1, 1, 1), (0, 1, 1)))

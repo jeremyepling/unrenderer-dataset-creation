@@ -24,6 +24,7 @@ NORMALS = {name: np.eye(3, dtype=int)[axis] * sign
            for name, sign in zip(pair, (-1, 1))}
 STATE = re.compile(r"(?:Block\{([^}]+)\}|([^\[]+))(?:\[([^\]]+)\])?")
 TILE_SIZE = 32
+NEAR_PLANE = 0.05
 # FaceBakery orders the corners as (minU,minV), (minU,maxV),
 # (maxU,maxV), (maxU,minV) before applying the JSON face rotation.
 UV_AXES = {"down": (1, -3), "up": (1, 3), "north": (-1, -2),
@@ -305,6 +306,19 @@ def opacity_at(alpha, coefficients, xy, inv_z):
     return texels(alpha, uv_over_z / inv_z[:, None])
 
 
+def clip_near_plane(projected):
+    """Clip a convex face in homogeneous screen coordinates before dividing by depth."""
+    vertices = []
+    for start, end in zip(np.roll(projected, 1, axis=0), projected):
+        before, after = start[2] >= NEAR_PLANE, end[2] >= NEAR_PLANE
+        if before != after and start[2] != NEAR_PLANE and end[2] != NEAR_PLANE:
+            fraction = (NEAR_PLANE - start[2]) / (end[2] - start[2])
+            vertices.append(start + fraction * (end - start))
+        if after:
+            vertices.append(end)
+    return np.asarray(vertices)
+
+
 def corner_visibility(probes, scene, width, height):
     """Test subpixel face-corner probes against the same projected mesh as the dense map."""
     project = probes.reshape(-1, 3)
@@ -365,14 +379,22 @@ def visible_labels(pose, states, origin, *, jar=None, cutouts=False, realistic=F
     scene, candidates = [], []
     for point, quad, corners in externally_facing(geometry, eye, states if realistic else None):
         screen = (corners - eye) @ projection[:, :3].T + projection[:, 3]
-        raster = rasterize(screen, width, height)
+        polygon = clip_near_plane(screen) if realistic and screen[:, 2].min() < NEAR_PLANE else screen
+        if len(polygon) < 3:
+            continue
+        raster = rasterize(polygon, width, height)
         if raster is None:
             # A subpixel opaque face can still cover a subpixel corner probe.
-            scene.append((screen, quad, alpha_coefficients(screen, quad)))
+            scene.append((polygon, quad, alpha_coefficients(screen, quad)))
             continue
         bounds, inside, inv_z, _, xy = raster
         coefficients = alpha_coefficients(screen, quad)
-        scene.append((screen, quad, coefficients))
+        scene.append((polygon, quad, coefficients))
+        if polygon is not screen:
+            # Surface metadata retains the original four corners. A clipped-away
+            # corner has no on-screen projection in the native image.
+            xy = np.full((4, 2), -1.)
+            np.divide(screen[:, :2], screen[:, 2:], out=xy, where=screen[:, 2:] >= NEAR_PLANE)
         if coefficients is not None:
             yy, xx = np.nonzero(inside)
             centers = np.column_stack((xx + bounds[1].start + .5, yy + bounds[0].start + .5))
