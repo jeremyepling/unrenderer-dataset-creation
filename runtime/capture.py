@@ -20,6 +20,7 @@ else:  # Preserve the standalone runtime/capture.py entry point.
     from mode import require_game_runtime
 
 HERE = Path(__file__).resolve().parent
+WINDOWS_NO_CONSOLE = getattr(subprocess, "CREATE_NO_WINDOW", 0)
 
 
 def installed_directory():
@@ -110,7 +111,7 @@ def classpath(args):
 
 def run_client(cmd, game, log_file, timeout, predict_frames=None):
     with log_file.open("w", encoding="utf8") as log:
-        with subprocess.Popen(cmd, cwd=game, stdout=log, stderr=subprocess.STDOUT) as client:
+        with subprocess.Popen(cmd, cwd=game, stdout=log, stderr=subprocess.STDOUT, creationflags=WINDOWS_NO_CONSOLE) as client:
             log.write(f"Native client PID {client.pid}\n")
             log.flush()
             deadline = time.monotonic() + timeout
@@ -188,7 +189,7 @@ def main():
         if source=="PaletteCapture":
             adapter="26_1" if re.fullmatch(r"26\.1(?:\.\d+)?", args.version) else "current"
             sources.append(HERE/"adapters"/adapter/"ClientView.java")
-        compiled=subprocess.run([javac,"-encoding","UTF-8","-proc:none","-cp",cp,"-d",tmp,*map(str,sources)])
+        compiled=subprocess.run([javac,"-encoding","UTF-8","-proc:none","-cp",cp,"-d",tmp,*map(str,sources)], creationflags=WINDOWS_NO_CONSOLE)
         if compiled.returncode:
             raise SystemExit(f"The {source} driver did not compile for {args.version}. Check the JDK and client API diagnostics above.")
         if args.action=="compile":
@@ -198,7 +199,7 @@ def main():
         if args.action=="registry":
             path=args.out.resolve()
             path.parent.mkdir(exist_ok=True,parents=True)
-            subprocess.run(cmd+[source,str(path)],check=True,cwd=tmp)
+            subprocess.run(cmd+[source,str(path)],check=True,cwd=tmp,creationflags=WINDOWS_NO_CONSOLE)
             return
         if assets is None:
             raise FileNotFoundError(f"Missing installed assets for index {index}")
